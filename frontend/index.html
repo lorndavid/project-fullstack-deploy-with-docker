@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f4">
+    <meta name="description" content="A calm, simple place to keep your notes.">
+    <title>Fieldnotes — a little space for your thoughts</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Fieldnotes home">
+        <span class="brand-mark" aria-hidden="true">f.</span>
+        <span>fieldnotes</span>
+      </a>
+      <div id="account-nav" class="account-nav" hidden>
+        <span id="welcome-label" class="welcome-label"></span>
+        <button id="signout-button" class="text-button" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="auth-view" class="auth-layout">
+        <div class="intro">
+          <div class="eyebrow"><span class="eyebrow-line"></span> YOUR SPACE, YOUR PACE</div>
+          <h1>A little room<br>to <em>think clearly.</em></h1>
+          <p class="intro-copy">A quiet home for the ideas, reminders, and little things you don't want to forget.</p>
+          <div class="note-doodle" aria-hidden="true">
+            <span class="doodle-spark">✳</span>
+            <div class="doodle-card">
+              <span class="doodle-label">A thought for later</span>
+              <span class="doodle-rule"></span>
+              <span class="doodle-rule short"></span>
+              <span class="doodle-date">keep it simple, keep it yours</span>
+            </div>
+            <span class="doodle-dot"></span>
+          </div>
+        </div>
+
+        <section class="auth-card" aria-labelledby="auth-title">
+          <div class="auth-tabs" role="tablist" aria-label="Account options">
+            <button class="auth-tab active" id="signin-tab" role="tab" aria-selected="true" type="button">Sign in</button>
+            <button class="auth-tab" id="signup-tab" role="tab" aria-selected="false" type="button">Create account</button>
+          </div>
+          <div class="auth-heading">
+            <span class="small-spark" aria-hidden="true">✳</span>
+            <h2 id="auth-title">Welcome back</h2>
+            <p id="auth-subtitle">Pick up right where you left off.</p>
+          </div>
+          <form id="auth-form">
+            <label id="name-field" class="field" hidden>
+              <span>Your name</span>
+              <input id="name-input" name="name" type="text" autocomplete="name" maxlength="80" placeholder="How should we call you?">
+            </label>
+            <label class="field">
+              <span>Email address</span>
+              <input id="email-input" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input id="password-input" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="72" placeholder="At least 8 characters" required>
+            </label>
+            <p id="auth-message" class="form-message" role="alert" hidden></p>
+            <button id="auth-submit" class="primary-button full-button" type="submit">
+              <span>Sign in</span><span aria-hidden="true">↗</span>
+            </button>
+          </form>
+          <p class="privacy-note"><span aria-hidden="true">◇</span> Your notes are private to your account.</p>
+        </section>
+      </section>
+
+      <section id="notes-view" class="notes-layout" hidden>
+        <div class="notes-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL SPACE</div>
+            <h1>Your <em>notes.</em></h1>
+            <p class="notes-subtitle">A place for whatever's on your mind.</p>
+          </div>
+          <div class="note-count"><span id="note-count">0</span><span id="note-count-label">notes saved</span></div>
+        </div>
+
+        <form id="note-form" class="compose-card">
+          <div class="compose-top">
+            <span class="compose-icon" aria-hidden="true">✳</span>
+            <span class="compose-label">A fresh page</span>
+            <span class="compose-hint">Take your time</span>
+          </div>
+          <label class="visually-hidden" for="note-title">Note title</label>
+          <input id="note-title" class="note-title-input" type="text" maxlength="160" placeholder="Give this note a title..." required>
+          <label class="visually-hidden" for="note-content">Note content</label>
+          <textarea id="note-content" class="note-content-input" maxlength="10000" rows="3" placeholder="What's on your mind?"></textarea>
+          <div class="compose-bottom">
+            <p id="note-message" class="form-message" role="alert" hidden></p>
+            <button id="note-submit" class="primary-button" type="submit"><span>Save note</span><span aria-hidden="true">↗</span></button>
+          </div>
+        </form>
+
+        <div class="list-heading">
+          <h2>All notes <span id="list-count" class="list-count">0</span></h2>
+          <span class="list-caption">Most recently updated</span>
+        </div>
+        <div id="notes-list" class="notes-grid"></div>
+        <div id="empty-state" class="empty-state" hidden>
+          <span class="empty-icon" aria-hidden="true">✳</span>
+          <h3>Your page is still blank.</h3>
+          <p>Start with a thought, a reminder, or anything you'd like to keep.</p>
+        </div>
+      </section>
+    </main>
+    <footer class="footer"><span>Made for the thoughts worth keeping.</span><span>FIELDNOTES <span aria-hidden="true">✳</span></span></footer>
+  </body>
+</html>
