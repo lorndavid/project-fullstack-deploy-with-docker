@@ -1,0 +1,165 @@
+FIELDNOTES VPS DEPLOYMENT WITH DUCKDNS
+=====================================
+
+Assumptions
+-----------
+- Ubuntu 24.04 LTS
+- DuckDNS hostname: vidnote.duckdns.org
+- VPS public IPv4: 202.178.114.204
+- Project folder on Windows: D:\David Project\Docker-week8-fullstack
+
+Replace YOUR_USER with the username supplied by your VPS provider.
+If your Ubuntu release is not 24.04, stop before installing Docker and check
+the Docker instructions for your Ubuntu release.
+
+Never share your SSH password, private key, production secrets, or DuckDNS
+token. Do not copy your local .env file to the server.
+
+
+STEP 1 - SET THE DUCKDNS IP ADDRESS
+----------------------------------
+
+1. Sign in at https://www.duckdns.org/
+2. Add the subdomain "vidnote" if it is not already in your account.
+3. Set its IPv4 address to 202.178.114.204 and click "update ip".
+4. In Windows PowerShell, check that DNS returns the VPS IP:
+
+   Resolve-DnsName vidnote.duckdns.org -Type A
+
+The answer should include 202.178.114.204. If it does not, wait a few minutes
+and check again. A DuckDNS token is not needed for this manual IP update.
+
+
+STEP 2 - CONNECT TO THE VPS
+---------------------------
+
+In Windows PowerShell:
+
+   ssh YOUR_USER@202.178.114.204
+
+In the SSH session, check the Ubuntu release:
+
+   lsb_release -ds
+
+These Docker installation commands assume Ubuntu 24.04.
+
+
+STEP 3 - INSTALL DOCKER ENGINE AND COMPOSE
+------------------------------------------
+
+Run these commands in the VPS SSH session:
+
+   sudo apt-get update
+   sudo apt-get install -y ca-certificates curl
+   sudo install -m 0755 -d /etc/apt/keyrings
+   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+   sudo chmod a+r /etc/apt/keyrings/docker.asc
+   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+   sudo apt-get update
+   sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+   sudo docker run --rm hello-world
+   sudo docker compose version
+
+Use "sudo" with Docker commands below.
+
+
+STEP 4 - OPEN FIREWALL PORTS
+----------------------------
+
+In your VPS provider's firewall/security-group settings, allow inbound:
+- TCP port 80
+- TCP port 443
+- UDP port 443 (optional, for HTTP/3)
+
+Keep the SSH port open.
+
+If Ubuntu UFW is enabled, allow SSH and web traffic:
+
+   sudo ufw allow OpenSSH
+   sudo ufw allow 80/tcp
+   sudo ufw allow 443/tcp
+   sudo ufw allow 443/udp
+   sudo ufw status
+
+Only run "sudo ufw enable" after confirming the SSH rule is correct. If SSH
+uses a non-standard port, add that port's rule before enabling UFW.
+
+
+STEP 5 - COPY THE PROJECT FROM WINDOWS
+--------------------------------------
+
+Open a second Windows PowerShell window; keep the VPS SSH session open.
+Create an archive without .env and copy it to the VPS:
+
+   tar.exe -czf "$env:TEMP\fieldnotes.tar.gz" --exclude=.env -C "D:\David Project" Docker-week8-fullstack
+   scp "$env:TEMP\fieldnotes.tar.gz" YOUR_USER@202.178.114.204:/tmp/fieldnotes.tar.gz
+
+Back in the VPS SSH session, unpack the project:
+
+   sudo mkdir -p /opt/fieldnotes
+   sudo tar -xzf /tmp/fieldnotes.tar.gz -C /opt/fieldnotes --strip-components=1
+   cd /opt/fieldnotes
+
+
+STEP 6 - CREATE PRODUCTION SECRETS
+----------------------------------
+
+On the VPS, generate two different secrets:
+
+   openssl rand -hex 32
+   openssl rand -hex 32
+
+Keep the output private. Create the production environment file:
+
+   sudo install -m 600 /dev/null /opt/fieldnotes/.env
+   sudo nano /opt/fieldnotes/.env
+
+Enter the following lines, replacing both placeholders with the generated
+values:
+
+   POSTGRES_PASSWORD=PASTE_FIRST_RANDOM_VALUE
+   JWT_SECRET=PASTE_SECOND_RANDOM_VALUE
+   APP_PORT=8080
+   DOMAIN=vidnote.duckdns.org
+
+Save in nano with Ctrl+O, press Enter, then exit with Ctrl+X.
+
+
+STEP 7 - START THE PRODUCTION APP
+---------------------------------
+
+In the VPS SSH session:
+
+   cd /opt/fieldnotes
+   sudo docker compose --profile production up --build -d
+   sudo docker compose --profile production ps
+
+Wait for the database and backend services to become healthy. Caddy needs
+correct DNS and reachable ports 80 and 443 to obtain the HTTPS certificate.
+To inspect Caddy logs:
+
+   sudo docker compose --profile production logs --tail=100 caddy
+
+When setup succeeds, open:
+
+   https://vidnote.duckdns.org
+
+Caddy automatically obtains and renews the HTTPS certificate. The PostgreSQL
+database and API do not have public host ports.
+
+
+UPDATING THE APP
+----------------
+
+Create and copy a fresh archive using the commands in Step 5. On the VPS,
+unpack it over the project directory and rebuild:
+
+   sudo tar -xzf /tmp/fieldnotes.tar.gz -C /opt/fieldnotes --strip-components=1
+   cd /opt/fieldnotes
+   sudo docker compose --profile production up --build -d
+
+The archive excludes .env, so the server's production secrets are preserved.
+
+Back up the postgres_data Docker volume regularly. Do not run
+"docker compose down -v" on production; the -v option deletes the database
+volume and Caddy's saved certificate data.
